@@ -23,6 +23,11 @@ class BloodRequestSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'receiver', 'status', 'requested_at', 'updated_at', 'receiver_name', 'hospital_name']
 
+    def validate_quantity_requested(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Quantity requested must be greater than 0.")
+        return value
+
 
 class DonationRecordSerializer(serializers.ModelSerializer):
     donor_name = serializers.CharField(source='donor.full_name', read_only=True)

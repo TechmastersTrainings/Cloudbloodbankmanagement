@@ -40,6 +40,7 @@ class BloodStockListCreateView(generics.ListCreateAPIView):
             return BloodStock.objects.filter(hospital=user.hospital_profile)
         return BloodStock.objects.none()
 
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         """
         Custom create method:
@@ -47,54 +48,54 @@ class BloodStockListCreateView(generics.ListCreateAPIView):
         - If stock is new: Create it.
         """
         user = self.request.user
+        hospital_profile = getattr(user, "hospital_profile", None)
+        if not hospital_profile:
+            return Response(
+                {"detail": "Hospital profile not found."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        # 1. Ensure Hospital Profile Exists
-        hospital_profile, created = HospitalProfile.objects.get_or_create(
-            user=user,
-            defaults={
-                "hospital_name": getattr(user, "full_name", "Unnamed Hospital"),
-                "contact_person": getattr(user, "full_name", "Unknown"),
-                "contact_phone": "N/A",
-                "address": "N/A",
-                "city": "N/A",
-                "state": "N/A",
-                "pincode": "000000",
-                "hospital_type": "Private",
-            },
-        )
-
-        # 2. Get data
         blood_group = request.data.get('blood_group')
-        quantity = request.data.get('quantity')
+        raw_quantity = request.data.get('quantity')
 
-        if not blood_group or quantity is None:
+        if not blood_group or raw_quantity is None:
             return Response(
                 {"detail": "Blood group and quantity are required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # 3. Check for existing stock
-        existing_stock = BloodStock.objects.filter(
+        try:
+            quantity = int(raw_quantity)
+        except (ValueError, TypeError):
+            return Response(
+                {"detail": "Quantity must be a valid integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if quantity <= 0:
+            return Response(
+                {"detail": "Quantity must be greater than 0."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        existing_stock = BloodStock.objects.select_for_update().filter(
             hospital=hospital_profile,
             blood_group=blood_group
         ).first()
 
         if existing_stock:
-            # UPDATE: Add new quantity to previous quantity
-            existing_stock.quantity += int(quantity)
+            existing_stock.quantity += quantity
             existing_stock.save()
-
             serializer = self.get_serializer(existing_stock)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
-            # CREATE: New entry
-            stock = BloodStock.objects.create(
-                hospital=hospital_profile,
-                blood_group=blood_group,
-                quantity=int(quantity)
-            )
-            serializer = self.get_serializer(stock)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        stock = BloodStock.objects.create(
+            hospital=hospital_profile,
+            blood_group=blood_group,
+            quantity=quantity
+        )
+        serializer = self.get_serializer(stock)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 class BloodStockUpdateView(generics.RetrieveUpdateAPIView):
@@ -167,13 +168,19 @@ class BloodRequestApproveRejectView(APIView):
         except BloodRequest.DoesNotExist:
             return Response({"detail": "Blood request not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        if blood_request.status != "Pending":
+            return Response(
+                {"detail": f"Request has already been {blood_request.status.lower()}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         action = request.data.get("action")
         if action not in ["approve", "reject"]:
             return Response({"detail": "Invalid action. Use 'approve' or 'reject'."},
                             status=status.HTTP_400_BAD_REQUEST)
 
         receiver_user = blood_request.receiver.user
-        blood_stock = BloodStock.objects.filter(
+        blood_stock = BloodStock.objects.select_for_update().filter(
             hospital=request.user.hospital_profile, blood_group=blood_request.blood_group
         ).first()
 

@@ -1,4 +1,9 @@
-from celery import shared_task
+try:
+    from celery import shared_task
+except ImportError:
+    def shared_task(func):
+        func.delay = func
+        return func
 from django.contrib.auth import get_user_model
 from notifications.models import Notification
 from notifications.services.email_service import send_email_notification

@@ -1,8 +1,8 @@
 /* ============================ Register page ============================ */
-.register-page { max-width: 980px; }
+.register-page { max-width: 1020px; }
 .register-head { text-align: center; margin-bottom: var(--space-10); }
 .register-head h1 { margin: var(--space-3) 0 var(--space-3); }
-.register-head .lead { max-width: 56ch; margin: 0 auto; }
+.register-head .lead { max-width: 58ch; margin: 0 auto; }
 
 .role-picker {
   display: grid;
@@ -18,9 +18,36 @@
   cursor: pointer;
   font: inherit;
   color: inherit;
+  border: 1px solid var(--line);
+  transition: transform var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.role-pick h3 { font-size: var(--text-xl); margin-bottom: 0.25rem; }
-.role-pick p { font-size: var(--text-md); margin-bottom: var(--space-4); }
+.role-pick:hover {
+  border-color: var(--brand-400);
+  transform: translateY(-2px);
+}
+.role-pick-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.role-pick .role-icon { margin-bottom: 0; }
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+}
+.role-badge.blood { background: var(--blood-50); color: var(--blood-700); }
+.role-badge.info { background: var(--info-50); color: var(--info-700); }
+.role-badge.brand { background: var(--brand-50); color: var(--brand-700); }
+
+.role-pick h3 { font-size: var(--text-xl); margin-bottom: 0.35rem; }
+.role-pick p { font-size: var(--text-md); color: var(--ink-600); margin-bottom: var(--space-4); line-height: 1.5; }
 .role-pick .role-points { margin-bottom: var(--space-5); }
 .role-pick-cta {
   display: inline-flex;
@@ -34,10 +61,63 @@
 .role-pick-cta svg { width: 16px; height: 16px; transition: transform var(--dur-fast); }
 .role-pick:hover .role-pick-cta svg { transform: translateX(3px); }
 
+.register-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--ink-600);
+  font-size: var(--text-sm);
+}
+.register-trust svg { width: 18px; height: 18px; color: var(--brand-600); flex: none; }
+
 .register-form-wrap { display: grid; gap: var(--space-4); }
+.register-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.role-switcher {
+  display: inline-flex;
+  padding: 0.25rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  gap: 0.25rem;
+}
+.role-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ink-600);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+.role-switch-btn svg { width: 15px; height: 15px; }
+.role-switch-btn:hover { color: var(--ink-900); }
+.role-switch-btn.active {
+  background: var(--surface);
+  color: var(--brand-700);
+  box-shadow: var(--shadow-xs);
+}
+
 .register-form-body { animation: cb-rise var(--dur-slow) var(--ease-out); }
 .register-foot { text-align: center; margin-top: var(--space-8); color: var(--ink-600); }
 
-@media (max-width: 780px) {
+@media (max-width: 820px) {
   .role-picker { grid-template-columns: 1fr; }
 }

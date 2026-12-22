@@ -1,7 +1,9 @@
 import axios from "axios";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "";
+
 const axiosInstance = axios.create({
-  baseURL: "http://127.0.0.1:8000", // ✅ Django backend API
+  baseURL: API_BASE_URL, // Proxied to Django backend via Vite in dev
   headers: { "Content-Type": "application/json" },
 });
 
@@ -27,21 +29,29 @@ axiosInstance.interceptors.response.use(
 
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) {
-        localStorage.clear();
-        window.location.href = "/login";
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("current_user");
+        window.location.href = "/login?sessionExpired=1";
         return Promise.reject(error);
       }
 
       try {
-        const res = await axios.post("http://127.0.0.1:8000/api/accounts/token/refresh/", {
+        const res = await axios.post(`${API_BASE_URL}/api/accounts/token/refresh/`, {
           refresh: refreshToken,
         });
         localStorage.setItem("access_token", res.data.access);
+        if (res.data.refresh) {
+          localStorage.setItem("refresh_token", res.data.refresh);
+        }
         axiosInstance.defaults.headers.common["Authorization"] = `Bearer ${res.data.access}`;
+        originalRequest.headers.Authorization = `Bearer ${res.data.access}`;
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        localStorage.clear();
-        window.location.href = "/login";
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("current_user");
+        window.location.href = "/login?sessionExpired=1";
         return Promise.reject(refreshError);
       }
     }

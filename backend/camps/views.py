@@ -2,7 +2,9 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db import transaction
+from django.utils import timezone
 
+from blood.models import DonationRecord
 from camps.models import DonationCamp, CampRegistration
 from camps.serializers import DonationCampSerializer, CampRegistrationSerializer
 from notifications.services.email_service import send_email_notification
@@ -80,8 +82,16 @@ class DonorMarkDonationView(APIView):
 
         donor = registration.donor
         donor.total_donations += 1
-        donor.last_donation_date = registration.camp.end_date
+        donor.last_donation_date = timezone.localdate()
         donor.save()
+
+        DonationRecord.objects.create(
+            donor=donor,
+            hospital=registration.camp.hospital,
+            blood_group=donor.blood_group,
+            quantity=1,
+            verified=True,
+        )
 
         send_email_notification(
             donor.user,

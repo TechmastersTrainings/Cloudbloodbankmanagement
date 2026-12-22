@@ -16,7 +16,7 @@ from hospital.serializers import (
 )
 
 # Permissions
-from core.permissions import IsAdminOrHospital, IsHospital
+from core.permissions import IsAdmin, IsAdminOrHospital, IsHospital
 
 # --- Helper Functions ---
 
@@ -90,7 +90,7 @@ class HospitalApprovalView(APIView):
     POST /api/hospital/<id>/verify/
     Body: { "action": "approve" } or { "action": "reject" }
     """
-    permission_classes = [permissions.IsAuthenticated, IsAdminOrHospital]
+    permission_classes = [permissions.IsAuthenticated, IsAdmin]
 
     def post(self, request, pk):
         try:

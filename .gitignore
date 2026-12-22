@@ -21,3 +21,10 @@ htmlcov/
 
 # ---- Logs ----
 *.log
+
+# ---- Dependencies / build / IDE ----
+frontend/node_modules/
+frontend/dist/
+backend/venv/
+backend/.idea/
+*.iml
