@@ -73,8 +73,20 @@ const RegisterReceiverForm = () => {
       }
     }
     if (s === 2) {
-      if (!formData.date_of_birth || !formData.gender || !formData.blood_group || !formData.contact_phone.trim()) {
-        setError('Please complete your date of birth, gender, required blood group, and phone number.');
+      if (!formData.blood_group) {
+        setError('Please select a blood group (e.g. O+, A+) by clicking one of the blood group buttons.');
+        return false;
+      }
+      if (!formData.date_of_birth) {
+        setError('Please enter your date of birth.');
+        return false;
+      }
+      if (!formData.gender) {
+        setError('Please select your gender.');
+        return false;
+      }
+      if (!formData.contact_phone.trim()) {
+        setError('Please enter your contact phone number.');
         return false;
       }
     }

@@ -78,8 +78,20 @@ const RegisterDonorForm = () => {
       }
     }
     if (s === 2) {
-      if (!formData.date_of_birth || !formData.gender || !formData.blood_group || !formData.contact_phone.trim()) {
-        setError('Please complete your date of birth, gender, blood group, and contact phone.');
+      if (!formData.blood_group) {
+        setError('Please select your blood group (e.g. O+, A+) by clicking one of the blood group buttons.');
+        return false;
+      }
+      if (!formData.date_of_birth) {
+        setError('Please enter your date of birth.');
+        return false;
+      }
+      if (!formData.gender) {
+        setError('Please select your gender.');
+        return false;
+      }
+      if (!formData.contact_phone.trim()) {
+        setError('Please enter your contact phone number.');
         return false;
       }
     }
