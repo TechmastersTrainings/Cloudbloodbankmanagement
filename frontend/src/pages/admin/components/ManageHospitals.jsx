@@ -1,8 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axiosInstance from '../../../api/axios';
 import { PageHead, EmptyState, Spinner, Alert, StatusBadge, Modal, usePageTitle } from '../../../components/ui';
-import { IconHospital, IconSearch, IconCheck, IconXCircle, IconRefresh, IconMapPin } from '../../../components/icons';
+import { IconHospital, IconSearch, IconCheck, IconXCircle, IconRefresh, IconMapPin, IconEye } from '../../../components/icons';
 import '../../admin/AdminTables.css';
+
+const fmtDate = (d) => (d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+
+const DetailItem = ({ label, value, full = false }) => (
+  <div className={`admin-detail-item${full ? ' full' : ''}`}>
+    <span className="admin-detail-label">{label}</span>
+    <span className="admin-detail-value">{value || '—'}</span>
+  </div>
+);
 
 const ManageHospitals = () => {
   usePageTitle('Manage hospitals');
@@ -12,6 +21,7 @@ const ManageHospitals = () => {
   const [filter, setFilter] = useState('all');
   const [notice, setNotice] = useState(null);
   const [target, setTarget] = useState(null);
+  const [detailHospital, setDetailHospital] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -33,7 +43,7 @@ const ManageHospitals = () => {
     const q = query.trim().toLowerCase();
     return hospitals
       .filter((h) => (filter === 'all' ? true : filter === 'verified' ? h.is_verified : !h.is_verified))
-      .filter((h) => !q || [h.hospital_name, h.city, h.state, h.email].some((v) => String(v || '').toLowerCase().includes(q)));
+      .filter((h) => !q || [h.hospital_name, h.registration_number, h.city, h.state, h.pincode, h.email].some((v) => String(v || '').toLowerCase().includes(q)));
   }, [hospitals, query, filter]);
 
   const confirmAction = async () => {
@@ -43,6 +53,7 @@ const ManageHospitals = () => {
       await axiosInstance.post(`/api/hospital/${target.id}/verify/`, { action: target.action });
       setNotice({ tone: 'success', text: target.action === 'approve' ? 'Hospital approved.' : 'Hospital rejected and removed.' });
       setTarget(null);
+      setDetailHospital(null);
       load();
     } catch (err) {
       console.error(err);
@@ -56,7 +67,7 @@ const ManageHospitals = () => {
     <div>
       <PageHead
         title="Hospitals"
-        sub="Review hospital registrations and approve or reject access to the network."
+        sub="Review hospital registrations, inspect full facility details, and approve or reject access."
         actions={<button className="btn btn-secondary btn-sm" onClick={load}><IconRefresh /> Refresh</button>}
       />
 
@@ -67,7 +78,7 @@ const ManageHospitals = () => {
       <div className="table-toolbar">
         <div className="search-affix" style={{ minWidth: 280 }}>
           <span className="input-icon"><IconSearch /></span>
-          <input className="input" placeholder="Search hospital, city or email" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search hospitals" />
+          <input className="input" placeholder="Search hospital, license no, city or email" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search hospitals" />
         </div>
         <div className="tabs" role="tablist" aria-label="Filter">
           {[['all', 'All'], ['verified', 'Verified'], ['pending', 'Pending']].map(([v, t]) => (
@@ -88,8 +99,17 @@ const ManageHospitals = () => {
               {rows.map((h) => (
                 <tr key={h.id}>
                   <td>
-                    <div className="cell-strong">{h.hospital_name || '—'}</div>
-                    <div className="muted" style={{ fontSize: 'var(--text-xs)' }}>{h.email || h.email_official || ''}</div>
+                    <button
+                      type="button"
+                      className="btn-link cell-strong"
+                      style={{ textAlign: 'left', padding: 0 }}
+                      onClick={() => setDetailHospital(h)}
+                    >
+                      {h.hospital_name || '—'}
+                    </button>
+                    <div className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                      {h.registration_number ? `Reg: ${h.registration_number} · ` : ''}{h.email || h.email_official || ''}
+                    </div>
                   </td>
                   <td>{h.hospital_type || <span className="muted">—</span>}</td>
                   <td>
@@ -101,10 +121,9 @@ const ManageHospitals = () => {
                   <td><StatusBadge status={h.is_verified ? 'verified' : 'pending'} label={h.is_verified ? 'Verified' : 'Pending'} /></td>
                   <td>
                     <div className="cell-actions">
-                      {!h.is_verified ? (
+                      <button className="btn btn-secondary btn-sm" onClick={() => setDetailHospital(h)}><IconEye /> View</button>
+                      {!h.is_verified && (
                         <button className="btn btn-soft btn-sm" onClick={() => setTarget({ ...h, action: 'approve' })}><IconCheck /> Approve</button>
-                      ) : (
-                        <span className="muted" style={{ fontSize: 'var(--text-sm)' }}>Active</span>
                       )}
                       <button className="btn btn-danger-soft btn-sm" onClick={() => setTarget({ ...h, action: 'reject' })}><IconXCircle /> Reject</button>
                     </div>
@@ -115,6 +134,94 @@ const ManageHospitals = () => {
           </table>
         </div>
       )}
+
+      {/* Full Hospital Registration Details Modal */}
+      <Modal
+        open={!!detailHospital}
+        onClose={() => setDetailHospital(null)}
+        title={detailHospital?.hospital_name || 'Hospital details'}
+        footer={
+          <>
+            <button className="btn btn-ghost" onClick={() => setDetailHospital(null)}>Close</button>
+            {detailHospital && !detailHospital.is_verified && (
+              <button
+                className="btn btn-primary"
+                onClick={() => setTarget({ ...detailHospital, action: 'approve' })}
+              >
+                <IconCheck /> Approve hospital
+              </button>
+            )}
+            {detailHospital && (
+              <button
+                className="btn btn-danger-soft"
+                onClick={() => setTarget({ ...detailHospital, action: 'reject' })}
+              >
+                <IconXCircle /> Reject &amp; remove
+              </button>
+            )}
+          </>
+        }
+      >
+        {detailHospital && (
+          <div className="admin-detail-stack">
+            <div className="admin-detail-section">
+              <div className="admin-detail-heading">Account &amp; Licensing</div>
+              <div className="admin-detail-grid">
+                <DetailItem label="Hospital name" value={detailHospital.hospital_name} />
+                <DetailItem label="Registration / License number" value={detailHospital.registration_number} />
+                <DetailItem label="Administrator name" value={detailHospital.full_name} />
+                <DetailItem label="Account email" value={detailHospital.email} />
+                <DetailItem
+                  label="Verification status"
+                  value={<StatusBadge status={detailHospital.is_verified ? 'verified' : 'pending'} label={detailHospital.is_verified ? 'Verified' : 'Pending'} />}
+                />
+                <DetailItem label="Registered on" value={fmtDate(detailHospital.created_at)} />
+              </div>
+            </div>
+
+            <div className="admin-detail-section">
+              <div className="admin-detail-heading">Facility &amp; Capacity</div>
+              <div className="admin-detail-grid">
+                <DetailItem label="Hospital type" value={detailHospital.hospital_type} />
+                <DetailItem label="Operating hours" value={detailHospital.operating_hours} />
+                <DetailItem label="Number of beds" value={detailHospital.number_of_beds != null ? `${detailHospital.number_of_beds} beds` : '—'} />
+                <DetailItem label="Blood storage capacity" value={detailHospital.blood_storage_capacity_pints != null ? `${detailHospital.blood_storage_capacity_pints} pints` : '—'} />
+              </div>
+            </div>
+
+            <div className="admin-detail-section">
+              <div className="admin-detail-heading">Contact Details</div>
+              <div className="admin-detail-grid">
+                <DetailItem label="Contact number" value={detailHospital.contact_number} />
+                <DetailItem label="Contact person" value={detailHospital.contact_person} />
+                <DetailItem label="Official email" value={detailHospital.email_official} />
+                <DetailItem
+                  label="Website"
+                  value={detailHospital.website ? (
+                    <a href={detailHospital.website} target="_blank" rel="noreferrer">{detailHospital.website}</a>
+                  ) : '—'}
+                />
+              </div>
+            </div>
+
+            <div className="admin-detail-section">
+              <div className="admin-detail-heading">Address &amp; Geolocation</div>
+              <div className="admin-detail-grid">
+                <DetailItem label="Street address" value={detailHospital.address} full />
+                <DetailItem label="City" value={detailHospital.city} />
+                <DetailItem label="State" value={detailHospital.state} />
+                <DetailItem label="Pincode" value={detailHospital.pincode} />
+                <DetailItem
+                  label="GPS coordinates"
+                  value={detailHospital.latitude != null && detailHospital.longitude != null
+                    ? `${detailHospital.latitude}, ${detailHospital.longitude}`
+                    : 'Not provided'}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={!!target}
