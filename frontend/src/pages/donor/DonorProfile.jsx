@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axiosInstance from '../../api/axios';
 import { PageHead, Alert, StatusBadge, BloodGroup, SkeletonRows, usePageTitle } from '../../components/ui';
 import { IconEdit, IconCheck, IconX, IconDroplet, IconPhone, IconHeart } from '../../components/icons';
-import './DonorProfile.css';
+import './donorProfile.css';
 
 const EDITABLE = [
   { name: 'full_name', label: 'Full name' },
