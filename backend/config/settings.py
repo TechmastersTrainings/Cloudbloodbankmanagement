@@ -15,6 +15,11 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-dev-fallback-key-change-in-production')
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+_render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+if os.getenv('RENDER') and '.onrender.com' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.onrender.com')
 
 # -------------------- Installed Apps --------------------
 INSTALLED_APPS = [
@@ -201,5 +206,9 @@ else:
     CORS_ALLOW_ALL_ORIGINS = True
 
 _csrf_origins = [o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+if _render_host:
+    _render_origin = f"https://{_render_host}"
+    if _render_origin not in _csrf_origins:
+        _csrf_origins.append(_render_origin)
 if _csrf_origins:
     CSRF_TRUSTED_ORIGINS = _csrf_origins

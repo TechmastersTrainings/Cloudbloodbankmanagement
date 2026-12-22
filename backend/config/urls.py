@@ -1,6 +1,11 @@
 #C:\Users\sachi\PycharmProjects\cloud_bloodbank_backendmanage\config\urls.py
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import path, include
+
+
+def health_check(request):
+    return JsonResponse({"status": "ok", "service": "Cloud Blood Bank API"})
 
 # API v1 patterns
 api_v1_patterns = [
@@ -15,6 +20,7 @@ api_v1_patterns = [
 ]
 
 urlpatterns = [
+    path('', health_check, name='health-check'),
     path('admin/', admin.site.urls),
     path('api/v1/', include(api_v1_patterns)),
     # Legacy support - redirect old paths to v1
